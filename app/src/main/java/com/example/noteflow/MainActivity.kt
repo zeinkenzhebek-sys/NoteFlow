@@ -21,7 +21,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         load()
-        title = "NoteFlow: ${notes.first()}"
+        title = "NoteFlow: ${notes.firstOrNull() ?: "нет заметок"}"
 
         val pad = (16 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
