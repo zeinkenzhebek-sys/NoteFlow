@@ -5,3 +5,7 @@ local.properties
 build/
 .gradle/
 .idea/
+app/prod/
+app/staging/
+*.apk
+*.aab

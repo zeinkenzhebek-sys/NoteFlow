@@ -1,0 +1,58 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  internal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Restore signing config from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "STORE_FILE=$RUNNER_TEMP/release.jks"
+            echo "STORE_PASSWORD=$STORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> local.properties
+      - name: Build signed AAB
+        run: gradle bundleProdRelease
+      - name: Verify signature
+        run: jarsigner -verify app/build/outputs/bundle/prodRelease/app-prod-release.aab
+      - name: Save mapping.txt
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping-${{ github.ref_name }}
+          path: app/build/outputs/mapping/prodRelease/mapping.txt
+      - name: Publish to internal track (pre-release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            app/build/outputs/bundle/prodRelease/app-prod-release.aab \
+            --title "NoteFlow ${{ github.ref_name }}" \
+            --generate-notes --prerelease
+
+  production:
+    needs: internal
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Promote to production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit "${{ github.ref_name }}" \
+            --prerelease=false --latest \
+            --repo "${{ github.repository }}"

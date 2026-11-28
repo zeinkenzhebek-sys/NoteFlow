@@ -11,7 +11,7 @@ val props = Properties().apply {
 }
 
 val vMajor = 1
-val vMinor = 0
+val vMinor = 1
 val vPatch = 0
 
 android {
